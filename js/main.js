@@ -1,1 +1,124 @@
-console.log("JS 연결 성공! (defer 로드 완료)");
+document.body.classList.add("js-loaded");
+
+const THEME_STORAGE_KEY = "portfolio-theme";
+const SCROLL_HEADER_THRESHOLD = 60;
+const SCROLL_TOP_THRESHOLD = 300;
+const OBSERVER_THRESHOLD = 0.2;
+
+const header = document.querySelector("#header");
+const navMenu = document.querySelector("#nav-menu");
+const navLinks = document.querySelectorAll(".nav-link");
+const hamburger = document.querySelector("#hamburger");
+const themeToggle = document.querySelector("#theme-toggle");
+const scrollTopBtn = document.querySelector("#scroll-top-btn");
+const fadeElements = document.querySelectorAll(".fade-in");
+
+// 1. 다크 모드 상태 적용 및 저장
+const applyTheme = (theme) => {
+  const isDark = theme === "dark";
+  if (isDark) {
+    document.documentElement.setAttribute("data-theme", "dark");
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+
+  if (themeToggle) {
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+    themeToggle.setAttribute(
+      "aria-label",
+      isDark ? "라이트 모드로 전환" : "다크 모드로 전환"
+    );
+  }
+};
+
+const initTheme = () => {
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+  const initialTheme = savedTheme === "dark" ? "dark" : "light";
+  applyTheme(initialTheme);
+};
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    const currentTheme =
+      document.documentElement.getAttribute("data-theme") === "dark"
+        ? "dark"
+        : "light";
+    const nextTheme = currentTheme === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    applyTheme(nextTheme);
+  });
+}
+
+// 2. 모바일 햄버거 메뉴 토글
+const closeMobileMenu = () => {
+  if (!navMenu || !hamburger) return;
+  navMenu.classList.remove("active");
+  hamburger.classList.remove("active");
+  hamburger.setAttribute("aria-expanded", "false");
+};
+
+if (hamburger && navMenu) {
+  hamburger.addEventListener("click", () => {
+    const isOpen = navMenu.classList.toggle("active");
+    hamburger.classList.toggle("active", isOpen);
+    hamburger.setAttribute("aria-expanded", String(isOpen));
+  });
+}
+
+// 3. 부드러운 스크롤 및 메뉴 선택 후 닫기
+navLinks.forEach((link) => {
+  link.addEventListener("click", (event) => {
+    const targetId = link.getAttribute("href");
+    if (!targetId || !targetId.startsWith("#")) return;
+
+    const targetEl = document.querySelector(targetId);
+    if (!targetEl) return;
+
+    event.preventDefault();
+    targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    closeMobileMenu();
+  });
+});
+
+// 4. 스크롤 기반 헤더 스타일 변경 & 스크롤 탑 버튼 표시
+const handleScroll = () => {
+  const currentY = window.scrollY;
+
+  if (header) {
+    header.classList.toggle("scrolled", currentY >= SCROLL_HEADER_THRESHOLD);
+  }
+
+  if (scrollTopBtn) {
+    scrollTopBtn.classList.toggle("visible", currentY >= SCROLL_TOP_THRESHOLD);
+  }
+};
+
+window.addEventListener("scroll", handleScroll, { passive: true });
+
+if (scrollTopBtn) {
+  scrollTopBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+// 5. Intersection Observer 스크롤 등장 애니메이션
+if ("IntersectionObserver" in window && fadeElements.length > 0) {
+  const observer = new IntersectionObserver(
+    (entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          obs.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: OBSERVER_THRESHOLD }
+  );
+
+  fadeElements.forEach((el) => observer.observe(el));
+} else {
+  fadeElements.forEach((el) => el.classList.add("visible"));
+}
+
+initTheme();
+handleScroll();
