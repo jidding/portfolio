@@ -202,3 +202,144 @@ if (contactForm) {
     contactForm.reset();
   });
 }
+
+// 7. GitHub API 연동 및 상태별 렌더링
+const GITHUB_USERNAME = "jidding";
+const GITHUB_REPOS_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=9`;
+
+const projectsStatus = document.querySelector("#projects-status");
+const projectsGrid = document.querySelector("#projects-grid");
+
+const escapeHtml = (value = "") =>
+  String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+const renderProjectsStatus = (state, message = "") => {
+  if (!projectsStatus) return;
+
+  if (state === "loading") {
+    projectsStatus.innerHTML = `
+      <div class="status-box">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>${escapeHtml(message || "프로젝트를 불러오는 중...")}</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (state === "error") {
+    projectsStatus.innerHTML = `
+      <div class="status-box">
+        <p class="status-error">${escapeHtml(message || "프로젝트를 불러올 수 없습니다.")}</p>
+        <button type="button" class="btn btn-secondary" id="retry-projects-btn">
+          다시 시도
+        </button>
+      </div>
+    `;
+
+    const retryBtn = document.querySelector("#retry-projects-btn");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", () => {
+        fetchAndRenderProjects();
+      });
+    }
+    return;
+  }
+
+  if (state === "empty") {
+    projectsStatus.innerHTML = `
+      <div class="status-box">
+        <p>${escapeHtml(message || "표시할 프로젝트가 없습니다.")}</p>
+      </div>
+    `;
+    return;
+  }
+
+  projectsStatus.innerHTML = "";
+};
+
+const renderProjectsCards = (repos) => {
+  if (!projectsGrid) return;
+
+  const cardsHtml = repos
+    .map((repo) => {
+      const {
+        name,
+        description,
+        html_url: htmlUrl,
+        language,
+        stargazers_count: stars,
+      } = repo;
+
+      return `
+        <article class="project-card">
+          <h3 class="project-title">${escapeHtml(name)}</h3>
+          <p class="project-desc">${escapeHtml(description || "설명이 등록되지 않은 저장소입니다.")}</p>
+          <div class="project-meta">
+            <span class="project-lang">${escapeHtml(language || "Other")}</span>
+            <span>★ ${stars}</span>
+          </div>
+          <a
+            href="${escapeHtml(htmlUrl)}"
+            class="project-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub에서 보기 →
+          </a>
+        </article>
+      `;
+    })
+    .join("");
+
+  projectsGrid.innerHTML = cardsHtml;
+};
+
+const fetchAndRenderProjects = async () => {
+  if (!projectsGrid || !projectsStatus) return;
+
+  projectsGrid.innerHTML = "";
+  renderProjectsStatus("loading", "프로젝트를 불러오는 중...");
+
+  try {
+    const response = await fetch(GITHUB_REPOS_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+
+    if (response.status === 403) {
+      throw new Error(
+        "프로젝트를 불러올 수 없습니다 (GitHub API 요청 한도 403 초과)."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(`프로젝트를 불러올 수 없습니다 (HTTP ${response.status}).`);
+    }
+
+    const repos = await response.json();
+    const publicRepos = Array.isArray(repos)
+      ? repos.filter((repo) => !repo.fork)
+      : [];
+
+    if (publicRepos.length === 0) {
+      renderProjectsStatus("empty", "표시할 프로젝트가 없습니다.");
+      return;
+    }
+
+    renderProjectsStatus("success");
+    renderProjectsCards(publicRepos);
+  } catch (error) {
+    renderProjectsStatus(
+      "error",
+      error instanceof Error && error.message
+        ? error.message
+        : "프로젝트를 불러올 수 없습니다."
+    );
+  }
+};
+
+fetchAndRenderProjects();
