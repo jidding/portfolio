@@ -11,9 +11,7 @@
 
 | 데스크톱 (라이트 모드) | 다크 모드 (`localStorage` 유지) | 모바일 (`375px` 뷰) |
 | :---: | :---: | :---: |
-| ![데스크톱 라이트 모드](./images/desktop-light.png) | ![다크 모드 유지](./images/dark-mode.png) | ![모바일 375px 뷰](./images/mobile-375.png) |
-
-> 이미지가 GitHub에서 보이지 않는다면 `images/` 폴더에 `desktop-light.png`, `dark-mode.png`, `mobile-375.png` 파일이 실제로 커밋·푸시되었는지(대소문자·확장자 일치 여부 포함) 확인해 주세요.
+| ![데스크톱 라이트 모드](./images/desktop-light.PNG) | ![다크 모드 유지](./images/dark-mode.PNG) | ![모바일 375px 뷰](./images/mobile-375.PNG) |
 
 ## 요구사항 대비 구현 및 설계 설명
 
