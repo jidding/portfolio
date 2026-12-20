@@ -122,3 +122,83 @@ if ("IntersectionObserver" in window && fadeElements.length > 0) {
 
 initTheme();
 handleScroll();
+
+// 6. Contact 폼 유효성 검사
+const contactForm = document.querySelector("#contact-form");
+const nameInput = document.querySelector("#contact-name");
+const emailInput = document.querySelector("#contact-email");
+const messageInput = document.querySelector("#contact-message");
+
+const nameError = document.querySelector("#name-error");
+const emailError = document.querySelector("#email-error");
+const messageError = document.querySelector("#message-error");
+const formSuccess = document.querySelector("#form-success");
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const setFieldError = (inputEl, errorEl, message) => {
+  if (!inputEl || !errorEl) return;
+  const hasError = Boolean(message);
+  inputEl.classList.toggle("input-error", hasError);
+  errorEl.textContent = message;
+};
+
+const validateContactForm = () => {
+  let isValid = true;
+
+  const nameValue = nameInput ? nameInput.value.trim() : "";
+  const emailValue = emailInput ? emailInput.value.trim() : "";
+  const messageValue = messageInput ? messageInput.value.trim() : "";
+
+  if (!nameValue) {
+    setFieldError(nameInput, nameError, "이름을 입력해주세요.");
+    isValid = false;
+  } else {
+    setFieldError(nameInput, nameError, "");
+  }
+
+  if (!emailValue) {
+    setFieldError(emailInput, emailError, "이메일을 입력해주세요.");
+    isValid = false;
+  } else if (!EMAIL_REGEX.test(emailValue)) {
+    setFieldError(emailInput, emailError, "올바른 이메일 형식을 입력해주세요.");
+    isValid = false;
+  } else {
+    setFieldError(emailInput, emailError, "");
+  }
+
+  if (!messageValue) {
+    setFieldError(messageInput, messageError, "메시지를 입력해주세요.");
+    isValid = false;
+  } else {
+    setFieldError(messageInput, messageError, "");
+  }
+
+  return isValid;
+};
+
+if (contactForm) {
+  [
+    [nameInput, nameError],
+    [emailInput, emailError],
+    [messageInput, messageError],
+  ].forEach(([inputEl, errorEl]) => {
+    if (!inputEl || !errorEl) return;
+    inputEl.addEventListener("input", () => {
+      if (formSuccess) formSuccess.textContent = "";
+      setFieldError(inputEl, errorEl, "");
+    });
+  });
+
+  contactForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (formSuccess) formSuccess.textContent = "";
+
+    if (!validateContactForm()) return;
+
+    if (formSuccess) {
+      formSuccess.textContent = "문의가 정상적으로 접수되었습니다. 감사합니다!";
+    }
+    contactForm.reset();
+  });
+}
